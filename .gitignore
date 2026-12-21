@@ -1,0 +1,10 @@
+.vs/
+**/bin/
+**/obj/
+.artifacts/
+.python/
+__pycache__/
+*.pyc
+engine/python/
+dist/
+

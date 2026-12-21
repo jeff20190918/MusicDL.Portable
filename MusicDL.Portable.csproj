@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>false</PublishSingleFile>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>MusicDL Portable</AssemblyName>
+    <Version>1.0.0</Version>
+    <ApplicationIcon>assets\MusicDL.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="engine\**\*.cs;dist\**\*.cs" />
+    <EmbeddedResource Include="assets\MusicDL.ico" LogicalName="MusicDL.AppIcon.ico" />
+    <EmbeddedResource Include="Localization\*.json" LogicalName="MusicDL.Localization.%(Filename).json" />
+    <PackageReference Include="NAudio" Version="3.3.0" />
+    <Content Include="engine\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

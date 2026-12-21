@@ -1,0 +1,11 @@
+FFmpeg binary notice
+
+Component: ffmpeg-win-x86_64-v9.0.2.exe
+FFmpeg version: 9.0.2-essentials_build-www.gyan.dev
+SHA-256: 3256173f3f8bffd7df12227c68adf68025edb1832273a9530688a7bb1ed8edec
+License: GPL-3.0-or-later (build configuration enables GPL and version 3)
+
+Source references:
+- GyanD/codexffmpeg release 9.0.2: https://github.com/GyanD/codexffmpeg/releases/tag/9.0.2
+- FFmpeg source commit: https://github.com/FFmpeg/FFmpeg/commit/74e4393595
+- The upstream imageio-ffmpeg source manifest pins this binary and SHA-256: https://github.com/imageio/imageio-ffmpeg/blob/main/tools/ffmpeg-sources.json
