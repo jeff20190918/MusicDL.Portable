@@ -507,7 +507,7 @@ internal sealed class MainForm : Form
         _updateButton.Margin = Scale(new Padding(4));
         _updateButton.AccessibleName = $"目前版本 {CurrentAppVersion}，點擊檢查更新";
         UiLanguage.SetToolTip(_sourceToolTip, _updateButton, $"MusicDL Portable {CurrentAppVersion}，點擊檢查 GitHub Release 更新");
-        _updateButton.Click += async (_, _) => await CheckForUpdatesAsync(_settings.UpdateRepositoryUrl ?? "", _status, _updateButton);
+        _updateButton.Click += (_, _) => ShowVersionUpdateDialog();
 
         var searchModeLabel = StyledLabel("搜尋模式", 10F, SecondaryTextColor);
         var searchLimitLabel = StyledLabel("每平台上限", 10F, SecondaryTextColor);
@@ -1681,19 +1681,32 @@ internal sealed class MainForm : Form
         status.Text = repositoryUrl.Length == 0 ? "已清除更新來源網址。" : "更新來源網址已儲存。";
     }
 
-    private async Task CheckForUpdatesAsync(string value, Label status, Button button)
+    private void ShowVersionUpdateDialog()
     {
+        var value = _settings.UpdateRepositoryUrl ?? "";
+        Uri? releaseUri = TryParseGitHubRepository(value, out var owner, out var repository)
+            ? new Uri($"https://github.com/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repository)}/releases/latest")
+            : null;
+        using var dialog = new VersionUpdateDialog(CurrentAppVersion, releaseUri,
+            updateDialog => CheckForUpdatesAsync(value, updateDialog));
+        dialog.ShowDialog(this);
+    }
+
+    private async Task CheckForUpdatesAsync(string value, VersionUpdateDialog dialog)
+    {
+        var status = dialog.StatusLabel;
+        var button = dialog.CheckButton;
         var repositoryUrl = value.Trim();
         if (!TryParseGitHubRepository(repositoryUrl, out var owner, out var repository))
         {
-            status.Text = "請先在「訊息」設定有效的 GitHub 儲存庫網址。";
+            dialog.SetStatus("請先在「訊息」設定有效的 GitHub 儲存庫網址。");
             return;
         }
 
         _settings = _settings with { UpdateRepositoryUrl = repositoryUrl };
         SaveSettings();
         button.Enabled = false;
-        status.Text = "正在檢查 GitHub Releases…";
+        dialog.SetStatus("正在檢查 GitHub Releases…");
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get,
@@ -1701,6 +1714,7 @@ internal sealed class MainForm : Form
             request.Headers.UserAgent.ParseAdd($"MusicDLPortable/{CurrentAppVersion}");
             request.Headers.Accept.ParseAdd("application/vnd.github+json");
             using var response = await _updateClient.SendAsync(request);
+            if (dialog.IsDisposed || dialog.Disposing) return;
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             {
                 using var repositoryRequest = new HttpRequestMessage(HttpMethod.Get,
@@ -1713,8 +1727,7 @@ internal sealed class MainForm : Form
                 var message = repositoryResponse.IsSuccessStatusCode
                     ? "已連線 GitHub，尚無正式更新版本。"
                     : "找不到最新 Release，請確認網址及該儲存庫是否已發布版本。";
-                status.Text = message;
-                UiLanguage.ShowMessage(this, message, "更新", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                dialog.SetStatus(message);
                 return;
             }
             response.EnsureSuccessStatusCode();
@@ -1725,43 +1738,43 @@ internal sealed class MainForm : Form
             if (string.IsNullOrWhiteSpace(tag) || !Uri.TryCreate(releaseUrl, UriKind.Absolute, out var releaseUri)
                 || releaseUri.Scheme != Uri.UriSchemeHttps || releaseUri.Host != "github.com")
             {
-                status.Text = "GitHub Release 回傳的版本或下載網址格式無效。";
+                dialog.SetStatus("GitHub Release 回傳的版本或下載網址格式無效。");
                 return;
             }
 
+            dialog.SetReleaseUri(releaseUri);
             if (!IsNewerRelease(CurrentAppVersion, tag))
             {
-                var message = $"目前版本 {CurrentAppVersion} 已是最新 Release（{tag}）。";
-                status.Text = message;
-                UiLanguage.ShowMessage(this, message, "更新", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                var message = $"目前已是最新版本（{CurrentAppVersion}）。";
+                dialog.SetStatus(message);
                 return;
             }
 
-            status.Text = $"發現新版 {tag}，目前版本為 {CurrentAppVersion}。";
+            dialog.SetStatus($"發現新版 {tag}，目前版本為 {CurrentAppVersion}。");
             var asset = GitHubReleaseDownload.FindPortableZip(root, owner, repository, tag);
             if (asset is null)
             {
-                if (UiLanguage.ShowMessage(this, "找不到適用的免安裝 ZIP，是否開啟發布頁？",
+                if (UiLanguage.ShowMessage(dialog, "找不到適用的免安裝 ZIP，是否開啟發布頁？",
                         "發現更新", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                     Process.Start(new ProcessStartInfo(releaseUri.ToString()) { UseShellExecute = true });
                 return;
             }
-            if (UiLanguage.ShowMessage(this, $"發現 MusicDL Portable 新版 {tag}。是否下載更新 ZIP？",
+            if (UiLanguage.ShowMessage(dialog, $"發現 MusicDL Portable 新版 {tag}。是否下載更新 ZIP？",
                     "發現更新", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
-                await DownloadUpdateAsync(asset, status);
+                await DownloadUpdateAsync(asset, status, dialog);
         }
         catch (HttpRequestException ex)
         {
-            status.Text = "更新檢查失敗，請確認網路連線或 GitHub API 限流狀態。";
+            dialog.SetStatus("更新檢查失敗，請確認網路連線或 GitHub API 限流狀態。");
             AppendLog("更新檢查失敗：" + ex.Message);
         }
         catch (TaskCanceledException)
         {
-            status.Text = "更新檢查逾時，請稍後再試。";
+            dialog.SetStatus("更新檢查逾時，請稍後再試。");
         }
         catch (Exception ex)
         {
-            status.Text = "更新檢查失敗，請查看訊息紀錄。";
+            dialog.SetStatus("更新檢查失敗，請查看訊息紀錄。");
             AppendLog("更新檢查失敗：" + ex.Message);
         }
         finally
@@ -1771,7 +1784,7 @@ internal sealed class MainForm : Form
         }
     }
 
-    private async Task DownloadUpdateAsync(GitHubReleaseDownload.Asset asset, Label status)
+    private async Task DownloadUpdateAsync(GitHubReleaseDownload.Asset asset, Label status, Form owner)
     {
         using var save = new SaveFileDialog
         {
@@ -1782,7 +1795,7 @@ internal sealed class MainForm : Form
             AddExtension = true,
             OverwritePrompt = true
         };
-        if (save.ShowDialog(this) != DialogResult.OK) return;
+        if (save.ShowDialog(owner) != DialogResult.OK) return;
 
         using var cancellation = new CancellationTokenSource(TimeSpan.FromMinutes(30));
         using var dialog = new Form
@@ -1805,7 +1818,7 @@ internal sealed class MainForm : Form
         cancel.Click += (_, _) => dialog.Close();
         dialog.FormClosing += (_, _) => cancellation.Cancel();
         dialog.Controls.AddRange([label, bar, cancel]);
-        dialog.Show(this);
+        dialog.Show(owner);
         var progress = new Progress<int>(percent =>
         {
             if (dialog.IsDisposed) return;

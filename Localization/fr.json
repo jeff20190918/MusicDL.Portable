@@ -352,5 +352,11 @@
   "更新檔驗證失敗，請重新下載。": "Échec de la vérification. Téléchargez à nouveau le fichier.",
   "找不到適用的免安裝 ZIP，是否開啟發布頁？": "Aucun ZIP portable adapté. Ouvrir la page de version ?",
   "發現 MusicDL Portable 新版 {0}。是否下載更新 ZIP？": "MusicDL Portable {0} est disponible. Télécharger le ZIP ?",
-  "已連線 GitHub，尚無正式更新版本。": "Connexion à GitHub établie. Aucune version stable disponible pour le moment."
+  "已連線 GitHub，尚無正式更新版本。": "Connexion à GitHub établie. Aucune version stable disponible pour le moment.",
+  "版本更新": "Mise à jour de version",
+  "目前 APP 版本：{0}": "Version actuelle de l’application : {0}",
+  "目前已是最新版本（{0}）。": "Vous utilisez la dernière version ({0}).",
+  "檢查 APP 更新": "Vérifier les mises à jour",
+  "開啟版本下載頁": "Ouvrir la page de version",
+  "無法開啟版本下載頁。": "Impossible d’ouvrir la page de version."
 }
