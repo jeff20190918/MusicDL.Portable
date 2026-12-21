@@ -15,7 +15,7 @@ MusicDL Portable 是 Windows x64 音樂搜尋與音訊管理桌面程式。使�
 
 ### 下載與更新
 
-免安裝包發布後，可從 [GitHub Releases](https://github.com/jeff20190918/MusicDL.Portable/releases/latest) 下載。程式預設使用此儲存庫檢查版本。發現新版時可開啟下載頁，下載後解壓至新的資料夾並執行。更新前請保留原資料夾及設定備份。
+免安裝包發布後，可從 [GitHub Releases](https://github.com/jeff20190918/MusicDL.Portable/releases) 下載。程式預設使用此儲存庫檢查版本。發現新版時可開啟下載頁，下載後解壓至新的資料夾並執行。更新前請保留原資料夾及設定備份。
 
 ### 建置與使用
 
@@ -46,7 +46,7 @@ MusicDL Portable is a Windows x64 desktop app for music search and audio managem
 
 ### Downloads and updates
 
-When a portable package is published, download it from [GitHub Releases](https://github.com/jeff20190918/MusicDL.Portable/releases/latest). The app checks this repository by default and offers to open the release page when a newer version is available. Extract the new version to a separate folder and run it. Keep a backup of your previous folder and settings.
+When a portable package is published, download it from [GitHub Releases](https://github.com/jeff20190918/MusicDL.Portable/releases). The app checks this repository by default and offers to open the release page when a newer version is available. Extract the new version to a separate folder and run it. Keep a backup of your previous folder and settings.
 
 ### Build and run
 
