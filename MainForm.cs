@@ -214,12 +214,15 @@ internal sealed class MainForm : Form
     private bool _settingsLoaded;
     private bool _shuttingDown;
     private string _themeChoice = "system";
+    private const string DefaultUpdateRepositoryUrl = "https://github.com/jeff20190918/MusicDL.Portable";
     private AppSettings _settings = new(null, null, null);
     private int _lastSourceTooltipIndex = -1;
 
     public MainForm()
     {
         _settings = LoadSettings();
+        if (string.IsNullOrWhiteSpace(_settings.UpdateRepositoryUrl))
+            _settings = _settings with { UpdateRepositoryUrl = DefaultUpdateRepositoryUrl };
         _loudnessEnabled.Checked = _settings.LoudnessEnabled ?? true;
         _themeChoice = ThemeOptions.Any(option => option.Id == _settings.Theme) ? _settings.Theme! : "system";
         _activeTheme = ResolveTheme(_themeChoice);
