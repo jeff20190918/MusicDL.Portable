@@ -1703,7 +1703,18 @@ internal sealed class MainForm : Form
             using var response = await _updateClient.SendAsync(request);
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             {
-                status.Text = "找不到最新 Release，請確認網址及該儲存庫是否已發布版本。";
+                using var repositoryRequest = new HttpRequestMessage(HttpMethod.Get,
+                    $"https://api.github.com/repos/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repository)}");
+                repositoryRequest.Headers.UserAgent.ParseAdd($"MusicDLPortable/{CurrentAppVersion}");
+                repositoryRequest.Headers.Accept.ParseAdd("application/vnd.github+json");
+                using var repositoryResponse = await _updateClient.SendAsync(repositoryRequest);
+                if (repositoryResponse.StatusCode != System.Net.HttpStatusCode.NotFound)
+                    repositoryResponse.EnsureSuccessStatusCode();
+                var message = repositoryResponse.IsSuccessStatusCode
+                    ? "已連線 GitHub，尚無正式更新版本。"
+                    : "找不到最新 Release，請確認網址及該儲存庫是否已發布版本。";
+                status.Text = message;
+                UiLanguage.ShowMessage(this, message, "更新", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             response.EnsureSuccessStatusCode();
@@ -1720,7 +1731,9 @@ internal sealed class MainForm : Form
 
             if (!IsNewerRelease(CurrentAppVersion, tag))
             {
-                status.Text = $"目前版本 {CurrentAppVersion} 已是最新 Release（{tag}）。";
+                var message = $"目前版本 {CurrentAppVersion} 已是最新 Release（{tag}）。";
+                status.Text = message;
+                UiLanguage.ShowMessage(this, message, "更新", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
