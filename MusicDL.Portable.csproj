@@ -11,7 +11,7 @@
     <PublishSingleFile>false</PublishSingleFile>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>MusicDL Portable</AssemblyName>
-    <Version>1.0.17</Version>
+    <Version>1.0.18</Version>
     <ApplicationIcon>assets\MusicDL.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
