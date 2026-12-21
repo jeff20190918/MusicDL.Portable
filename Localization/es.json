@@ -341,5 +341,15 @@
   "黑山音樂": "música montenegrina",
   "語言": "Idioma",
   "語言設定已儲存，重新啟動程式後套用。": "Se guardó la configuración de idioma. Reinicia la aplicación para aplicarla.",
-  "（停用）": " (deshabilitado)"
+  "（停用）": " (deshabilitado)",
+  "儲存更新檔": "Guardar archivo de actualización",
+  "下載更新": "Descargar actualización",
+  "正在下載更新…": "Descargando actualización…",
+  "正在下載更新 {0}%": "Descargando actualización {0}%",
+  "更新檔已下載至 {0}。請解壓至新資料夾後執行。": "Actualización guardada en {0}. Extráela a una carpeta nueva y ejecútala.",
+  "更新下載已取消。": "Descarga cancelada.",
+  "更新下載失敗，請稍後再試。": "La descarga falló. Inténtalo más tarde.",
+  "更新檔驗證失敗，請重新下載。": "La verificación falló. Descarga el archivo de nuevo.",
+  "找不到適用的免安裝 ZIP，是否開啟發布頁？": "No se encontró un ZIP portátil adecuado. ¿Abrir la página de la versión?",
+  "發現 MusicDL Portable 新版 {0}。是否下載更新 ZIP？": "MusicDL Portable {0} está disponible. ¿Descargar el ZIP?"
 }

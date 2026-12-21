@@ -1725,9 +1725,17 @@ internal sealed class MainForm : Form
             }
 
             status.Text = $"發現新版 {tag}，目前版本為 {CurrentAppVersion}。";
-            if (UiLanguage.ShowMessage(this, $"發現 MusicDL Portable 新版 {tag}。要開啟 GitHub 下載頁面嗎？",
+            var asset = GitHubReleaseDownload.FindPortableZip(root, owner, repository, tag);
+            if (asset is null)
+            {
+                if (UiLanguage.ShowMessage(this, "找不到適用的免安裝 ZIP，是否開啟發布頁？",
+                        "發現更新", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                    Process.Start(new ProcessStartInfo(releaseUri.ToString()) { UseShellExecute = true });
+                return;
+            }
+            if (UiLanguage.ShowMessage(this, $"發現 MusicDL Portable 新版 {tag}。是否下載更新 ZIP？",
                     "發現更新", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
-                Process.Start(new ProcessStartInfo(releaseUri.ToString()) { UseShellExecute = true });
+                await DownloadUpdateAsync(asset, status);
         }
         catch (HttpRequestException ex)
         {
@@ -1747,6 +1755,78 @@ internal sealed class MainForm : Form
         {
             if (!button.IsDisposed)
                 button.Enabled = true;
+        }
+    }
+
+    private async Task DownloadUpdateAsync(GitHubReleaseDownload.Asset asset, Label status)
+    {
+        using var save = new SaveFileDialog
+        {
+            Title = UiLanguage.T("儲存更新檔"),
+            FileName = asset.Name,
+            Filter = "ZIP (*.zip)|*.zip",
+            DefaultExt = "zip",
+            AddExtension = true,
+            OverwritePrompt = true
+        };
+        if (save.ShowDialog(this) != DialogResult.OK) return;
+
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMinutes(30));
+        using var dialog = new Form
+        {
+            Text = UiLanguage.T("下載更新"),
+            StartPosition = FormStartPosition.CenterParent,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MinimizeBox = false,
+            MaximizeBox = false,
+            ShowInTaskbar = false,
+            ClientSize = new Size(Scale(360), Scale(112)),
+            BackColor = SurfaceColor,
+            ForeColor = PrimaryTextColor
+        };
+        var label = new Label { Text = UiLanguage.T("正在下載更新…"), AutoEllipsis = true,
+            Location = new Point(Scale(12), Scale(10)), Size = new Size(Scale(336), Scale(24)) };
+        var bar = new ProgressBar { Location = new Point(Scale(12), Scale(39)), Size = new Size(Scale(336), Scale(17)) };
+        var cancel = new Button { Text = UiLanguage.T("取消"), Location = new Point(Scale(258), Scale(69)),
+            Size = new Size(Scale(90), Scale(30)) };
+        cancel.Click += (_, _) => dialog.Close();
+        dialog.FormClosing += (_, _) => cancellation.Cancel();
+        dialog.Controls.AddRange([label, bar, cancel]);
+        dialog.Show(this);
+        var progress = new Progress<int>(percent =>
+        {
+            if (dialog.IsDisposed) return;
+            bar.Value = Math.Clamp(percent, 0, 100);
+            label.Text = UiLanguage.T($"正在下載更新 {percent}%");
+            status.Text = label.Text;
+        });
+        try
+        {
+            await GitHubReleaseDownload.DownloadAsync(_updateClient, asset, save.FileName, progress, cancellation.Token);
+            if (!dialog.IsDisposed) dialog.Close();
+            if (!IsDisposed && !Disposing)
+                UiLanguage.ShowMessage(this, $"更新檔已下載至 {save.FileName}。請解壓至新資料夾後執行。",
+                    "下載更新", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (OperationCanceledException)
+        {
+            if (!dialog.IsDisposed) dialog.Close();
+            if (!IsDisposed) status.Text = "更新下載已取消。";
+        }
+        catch (Exception ex) when (ex is IOException or HttpRequestException or UnauthorizedAccessException)
+        {
+            if (!dialog.IsDisposed) dialog.Close();
+            if (!IsDisposed && !Disposing)
+            {
+                status.Text = "更新下載失敗，請稍後再試。";
+                AppendLog("更新下載失敗：" + ex.Message);
+                UiLanguage.ShowMessage(this, ex is InvalidDataException ? ex.Message : "更新下載失敗，請稍後再試。",
+                    "下載失敗", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+        finally
+        {
+            if (!dialog.IsDisposed) dialog.Close();
         }
     }
 

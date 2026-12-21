@@ -341,5 +341,15 @@
   "黑山音樂": "Musique monténégrine",
   "語言": "Langue",
   "語言設定已儲存，重新啟動程式後套用。": "Les paramètres de langue ont été enregistrés. Redémarrez l’application pour les appliquer.",
-  "（停用）": " (désactivé)"
+  "（停用）": " (désactivé)",
+  "儲存更新檔": "Enregistrer le fichier de mise à jour",
+  "下載更新": "Télécharger la mise à jour",
+  "正在下載更新…": "Téléchargement de la mise à jour…",
+  "正在下載更新 {0}%": "Téléchargement de la mise à jour {0}%",
+  "更新檔已下載至 {0}。請解壓至新資料夾後執行。": "Mise à jour enregistrée dans {0}. Extrayez-la dans un nouveau dossier et lancez-la.",
+  "更新下載已取消。": "Téléchargement annulé.",
+  "更新下載失敗，請稍後再試。": "Échec du téléchargement. Réessayez plus tard.",
+  "更新檔驗證失敗，請重新下載。": "Échec de la vérification. Téléchargez à nouveau le fichier.",
+  "找不到適用的免安裝 ZIP，是否開啟發布頁？": "Aucun ZIP portable adapté. Ouvrir la page de version ?",
+  "發現 MusicDL Portable 新版 {0}。是否下載更新 ZIP？": "MusicDL Portable {0} est disponible. Télécharger le ZIP ?"
 }

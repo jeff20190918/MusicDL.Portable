@@ -343,5 +343,15 @@
   "請輸入 https://github.com/擁有者/儲存庫 格式的網址。": "Enter a URL in the format https://github.com/owner/repository.",
   "語言": "Language",
   "語言設定已儲存，重新啟動程式後套用。": "Language settings saved. Restart the app to apply.",
-  "（停用）": " (disabled)"
+  "（停用）": " (disabled)",
+  "儲存更新檔": "Save update file",
+  "下載更新": "Download update",
+  "正在下載更新…": "Downloading update…",
+  "正在下載更新 {0}%": "Downloading update {0}%",
+  "更新檔已下載至 {0}。請解壓至新資料夾後執行。": "Update saved to {0}. Extract it to a new folder and run it.",
+  "更新下載已取消。": "Update download canceled.",
+  "更新下載失敗，請稍後再試。": "Update download failed. Please try again later.",
+  "更新檔驗證失敗，請重新下載。": "Update verification failed. Please download it again.",
+  "找不到適用的免安裝 ZIP，是否開啟發布頁？": "No suitable portable ZIP was found. Open the release page?",
+  "發現 MusicDL Portable 新版 {0}。是否下載更新 ZIP？": "MusicDL Portable {0} is available. Download the update ZIP?"
 }
