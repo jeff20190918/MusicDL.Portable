@@ -358,5 +358,16 @@
   "目前已是最新版本（{0}）。": "Vous utilisez la dernière version ({0}).",
   "檢查 APP 更新": "Vérifier les mises à jour",
   "開啟版本下載頁": "Ouvrir la page de version",
-  "無法開啟版本下載頁。": "Impossible d’ouvrir la page de version."
+  "無法開啟版本下載頁。": "Impossible d’ouvrir la page de version.",
+  "搜尋進度 {0}/{1}・找到 {2} 首・已用 {3}": "Recherche {0}/{1} · {2} titres trouvés · Temps écoulé {3}",
+  "結果數": "Résultats",
+  "已用時間": "Temps écoulé",
+  "等待搜尋": "En attente",
+  "搜尋中": "Recherche en cours",
+  "逾時": "Délai dépassé",
+  "搜尋完成": "Recherche terminée",
+  "未回報": "Aucun rapport",
+  "收合明細": "Masquer les détails",
+  "展開明細": "Afficher les détails",
+  "逾時 {0} 個・失敗 {1} 個": "{0} délais dépassés · {1} échecs"
 }

@@ -34,8 +34,8 @@ internal sealed class MainForm : Form
         (theme.Surface.R * 3 + theme.Canvas.R) / 4,
         (theme.Surface.G * 3 + theme.Canvas.G) / 4,
         (theme.Surface.B * 3 + theme.Canvas.B) / 4);
-    private static Color HeaderColor => _activeTheme == DarkOceanTheme ? Color.FromArgb(20, 35, 47) : SurfaceColor;
-    private static Color AlternateRowColor => _activeTheme == DarkOceanTheme ? Color.FromArgb(17, 31, 43) : CanvasColor;
+    internal static Color HeaderColor => _activeTheme == DarkOceanTheme ? Color.FromArgb(20, 35, 47) : SurfaceColor;
+    internal static Color AlternateRowColor => _activeTheme == DarkOceanTheme ? Color.FromArgb(17, 31, 43) : CanvasColor;
     private static Color PlayerSurfaceColor => SurfaceColor;
     private static readonly ThemePalette LightMintTheme = new(
         Color.FromArgb(233, 233, 237), Color.FromArgb(244, 244, 246), Color.FromArgb(32, 33, 36), Color.FromArgb(92, 97, 102),
@@ -186,6 +186,7 @@ internal sealed class MainForm : Form
     private readonly SingleLineLabel _elapsedTime = new();
     private readonly SingleLineLabel _totalTime = new();
     private readonly SingleLineLabel _status = new();
+    private readonly SearchProgressView _searchProgressView = new();
     private readonly CheckBox _loudnessEnabled = new() { Text = "自動音量均衡", AutoSize = true, Checked = true };
     private readonly LoudnessLevelSelector _targetLufs = new();
     private readonly SingleLineLabel _loudnessStatus = new();
@@ -226,6 +227,7 @@ internal sealed class MainForm : Form
         _loudnessEnabled.Checked = _settings.LoudnessEnabled ?? true;
         _themeChoice = ThemeOptions.Any(option => option.Id == _settings.Theme) ? _settings.Theme! : "system";
         _activeTheme = ResolveTheme(_themeChoice);
+        _searchProgressView.ApplyPalette();
         Text = "MusicDL Portable  音樂搜尋與下載";
         using (var iconStream = typeof(MainForm).Assembly.GetManifestResourceStream("MusicDL.AppIcon.ico")
             ?? throw new InvalidOperationException("找不到主程式圖示。"))
@@ -347,6 +349,7 @@ internal sealed class MainForm : Form
         _activeTheme = palette;
         ApplyTitleBarAppearance();
         ApplyThemeToControl(this, previous, palette);
+        _searchProgressView.ApplyPalette();
         ApplySourceListTheme();
         ApplyResultsScrollBarTheme();
         ApplyThemeToControl(_playerWindow, previous, palette);
@@ -519,6 +522,24 @@ internal sealed class MainForm : Form
         var outputFolderLabelWidth = TextRenderer.MeasureText(outputFolderLabel.Text, outputFolderLabel.Font, Size.Empty, TextFormatFlags.SingleLine).Width
             + outputFolderLabel.Margin.Horizontal + DisplayScale(2);
         bool? compactTop = null;
+        TableLayoutPanel? searchLimitRow = null;
+        int SearchLimitColumnWidth()
+        {
+            var textWidth = _searchLimit.Items.Cast<object>().Max(item =>
+                TextRenderer.MeasureText(item.ToString(), _searchLimit.Font, Size.Empty,
+                    TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width);
+            var arrowWidth = Math.Max(1, (int)Math.Round(_searchLimit.Font.Size / 10F * 24));
+            return Math.Max(DisplayScale(88), textWidth + arrowWidth + DisplayScale(22) + _searchLimit.Margin.Horizontal);
+        }
+        void UpdateSearchLimitWidth()
+        {
+            if (searchLimitRow is null) return;
+            var width = SearchLimitColumnWidth();
+            if (searchLimitRow.ColumnStyles[3].Width == width) return;
+            searchLimitRow.ColumnStyles[3].Width = width;
+        }
+        _searchLimit.FontChanged += (_, _) => UpdateSearchLimitWidth();
+        _searchLimit.DpiChangedAfterParent += (_, _) => UpdateSearchLimitWidth();
         TableLayoutPanel CreateTopRow(params float?[] columnWidths)
         {
             var row = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = columnWidths.Length, RowCount = 1, Margin = Padding.Empty, BackColor = SurfaceColor };
@@ -553,7 +574,8 @@ internal sealed class MainForm : Form
                 top.RowStyles.Add(new RowStyle(SizeType.Percent, 100F / top.RowCount));
             if (compact)
             {
-                var searchOptionsRow = CreateTopRow(DisplayScale(82), DisplayScale(130), DisplayScale(90), DisplayScale(70), null);
+                var searchOptionsRow = CreateTopRow(DisplayScale(82), DisplayScale(130), DisplayScale(90), SearchLimitColumnWidth(), null);
+                searchLimitRow = searchOptionsRow;
                 searchOptionsRow.Controls.Add(searchModeLabel, 0, 0);
                 searchOptionsRow.Controls.Add(_mode, 1, 0);
                 searchOptionsRow.Controls.Add(searchLimitLabel, 2, 0);
@@ -577,8 +599,9 @@ internal sealed class MainForm : Form
                     + searchModeLabel.Margin.Horizontal + DisplayScale(2);
                 var searchLimitLabelWidth = TextRenderer.MeasureText(searchLimitLabel.Text, searchLimitLabel.Font, Size.Empty, TextFormatFlags.SingleLine).Width
                     + searchLimitLabel.Margin.Horizontal + DisplayScale(2);
-                var queryRow = CreateTopRow(searchModeLabelWidth, DisplayScale(120), searchLimitLabelWidth, DisplayScale(68), null,
+                var queryRow = CreateTopRow(searchModeLabelWidth, DisplayScale(120), searchLimitLabelWidth, SearchLimitColumnWidth(), null,
                     ButtonWidth(_searchButton) + DisplayScale(8), _updateButton.Width + DisplayScale(8));
+                searchLimitRow = queryRow;
                 queryRow.Controls.Add(searchModeLabel, 0, 0);
                 queryRow.Controls.Add(_mode, 1, 0);
                 queryRow.Controls.Add(searchLimitLabel, 2, 0);
@@ -914,6 +937,7 @@ internal sealed class MainForm : Form
         _cancelCompletedVolumeButton.Click += (_, _) => _completedVolumeCancellation?.Cancel();
         _results.Dock = DockStyle.Fill;
         searchPage.Controls.Add(_results);
+        searchPage.Controls.Add(_searchProgressView);
         queuePage.Controls.Add(_downloadQueue);
         completedPage.Controls.Add(_completedDownloads);
         _resultTabs.Dock = DockStyle.Fill;
@@ -2570,9 +2594,11 @@ internal sealed class MainForm : Form
             return;
         }
 
+        var isSongSearch = _mode.SelectedIndex == 0;
+        var searchSucceeded = false;
         try
         {
-            _searchInProgress = _mode.SelectedIndex == 0;
+            _searchInProgress = isSongSearch;
             _searchProgressReceived = false;
             if (_searchInProgress)
                 _searchElapsed.Restart();
@@ -2581,13 +2607,18 @@ internal sealed class MainForm : Form
             _results.Rows.Clear();
             _resultsEmptyMessage = "正在搜尋已選取的音樂來源…";
             _results.Invalidate();
-            Directory.CreateDirectory(_outputFolder.Text);
             var sources = _sources.CheckedItems.Cast<SourceOption>().Select(source => source.Name).ToArray();
+            if (isSongSearch)
+                _searchProgressView.Begin(sources.Select(source => (source, DisplaySourceName(source))));
+            else
+                _searchProgressView.Visible = false;
+            Directory.CreateDirectory(_outputFolder.Text);
             object request = _mode.SelectedIndex == 0
                 ? new { action = "search", keyword = _query.Text, sources, outputDir = _outputFolder.Text, searchLimit = int.Parse(_searchLimit.SelectedItem?.ToString() ?? "5") }
                 : new { action = "playlist", playlistUrl = _query.Text, sources, outputDir = _outputFolder.Text };
             var response = await _engine.SendAsync(request);
             EnsureSuccess(response);
+            searchSucceeded = true;
             var timeoutCount = response.GetProperty("timedOutCount").GetInt32();
             _resultsEmptyMessage = _results.Rows.Count == 0
                 ? "沒有找到符合的歌曲，調整關鍵字或音樂來源再試一次。"
@@ -2605,6 +2636,8 @@ internal sealed class MainForm : Form
         }
         finally
         {
+            if (isSongSearch)
+                _searchProgressView.Finish(searchSucceeded, _searchElapsed.Elapsed.TotalSeconds);
             _searchInProgress = false;
             _searchElapsed.Stop();
             SetSearchBusy(false);
@@ -2654,57 +2687,50 @@ internal sealed class MainForm : Form
             return;
         }
 
+        if (eventType == "search-source-status")
+        {
+            if (_searchInProgress)
+            {
+                _searchProgressView.UpdateSource(Value(progress, "source"), Value(progress, "status"));
+                _searchProgressView.Tick(_searchElapsed.Elapsed.TotalSeconds);
+                _status.Text = _searchProgressView.SummaryText;
+            }
+            return;
+        }
+
+        if (eventType == "search-results" && _searchInProgress)
+        {
+            var count = progress.GetProperty("count").GetInt32();
+            double? duration = progress.TryGetProperty("durationSeconds", out var seconds) ? seconds.GetDouble() : null;
+            _searchProgressView.UpdateSource(Value(progress, "source"), Value(progress, "status"), count, duration);
+            _searchProgressView.Tick(_searchElapsed.Elapsed.TotalSeconds);
+            _status.Text = _searchProgressView.SummaryText;
+        }
         foreach (var item in progress.GetProperty("items").EnumerateArray())
             AddResult(item);
     }
 
     private void UpdateSearchProgress(JsonElement progress)
     {
+        if (!_searchInProgress) return;
         var phase = progress.TryGetProperty("phase", out var phaseValue) ? phaseValue.GetString() : "searching";
-        var elapsedSeconds = progress.TryGetProperty("elapsedSeconds", out var elapsedValue)
-            ? elapsedValue.GetDouble()
-            : _searchElapsed.Elapsed.TotalSeconds;
-        var elapsedText = FormatSearchElapsed(elapsedSeconds);
-        var activeSources = progress.TryGetProperty("activeSources", out var sourcesValue)
-            && sourcesValue.ValueKind == JsonValueKind.Array
-                ? string.Join("、", sourcesValue.EnumerateArray()
-                    .Select(source => DisplaySourceName(source.GetString() ?? string.Empty))
-                    .Where(source => !string.IsNullOrWhiteSpace(source))
-                    .Take(3))
-                : string.Empty;
-
         if (phase == "initializing")
         {
-            _status.Text = string.IsNullOrEmpty(activeSources)
-                ? $"正在準備搜尋來源… 已用 {elapsedText}"
-                : $"正在準備搜尋來源（{activeSources}）… 已用 {elapsedText}";
+            _status.Text = $"正在準備搜尋來源… 已用 {FormatSearchElapsed(_searchElapsed.Elapsed.TotalSeconds)}";
             return;
         }
-
         _searchProgressReceived = true;
-        var completedPages = progress.TryGetProperty("completedPages", out var completedValue)
-            ? completedValue.GetInt32()
-            : 0;
-        var totalPages = progress.TryGetProperty("totalPages", out var totalValue)
-            ? totalValue.GetInt32()
-            : 0;
-        var pageText = totalPages > 0
-            ? $"{completedPages}/{totalPages} 頁"
-            : "正在整理搜尋頁";
-        var sourceText = string.IsNullOrEmpty(activeSources) ? string.Empty : $"・目前 {activeSources}";
-        var remainingText = progress.TryGetProperty("estimatedRemainingSeconds", out var remainingValue)
-            && remainingValue.ValueKind == JsonValueKind.Number
-                ? $"・估計剩餘 {FormatSearchElapsed(remainingValue.GetDouble())}"
-                : string.Empty;
-        _status.Text = $"搜尋中 {pageText}{sourceText}・已用 {elapsedText}{remainingText}";
+        _searchProgressView.Tick(_searchElapsed.Elapsed.TotalSeconds);
+        _status.Text = _searchProgressView.SummaryText;
     }
 
     private void UpdateSearchProgressClock()
     {
-        if (!_searchInProgress || _searchProgressReceived || IsDisposed)
-            return;
-
-        _status.Text = $"正在準備搜尋來源… 已用 {FormatSearchElapsed(_searchElapsed.Elapsed.TotalSeconds)}";
+        if (!_searchInProgress || IsDisposed) return;
+        _searchProgressView.Tick(_searchElapsed.Elapsed.TotalSeconds);
+        _status.Text = _searchProgressReceived
+            ? _searchProgressView.SummaryText
+            : $"正在準備搜尋來源… 已用 {FormatSearchElapsed(_searchElapsed.Elapsed.TotalSeconds)}";
     }
 
     private static string FormatSearchElapsed(double seconds)

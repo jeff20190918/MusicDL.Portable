@@ -187,10 +187,34 @@ def search_sources(client, keyword, progress_callback, music_dir, search_started
     max_workers = min(len(client.music_sources), 10)
     search_started_at = time.monotonic() if search_started_at is None else search_started_at
     search_deadline = time.monotonic() + SEARCH_TIMEOUT_SECONDS
+
+    class SearchLog:
+        """Observe errors that upstream catches and logs inside its search workers."""
+        def __init__(self, logger):
+            self.logger = logger
+            self.errors = False
+            self.timeout = False
+
+        def __getattr__(self, name):
+            return getattr(self.logger, name)
+
+        def error(self, message, *args, **kwargs):
+            text = str(message).lower()
+            with progress_lock:
+                self.errors = True
+                self.timeout |= any(word in text for word in ("timeout", "timed out", "逾時"))
+            return self.logger.error(message, *args, **kwargs)
+
     def search_one(source):
+        started = time.monotonic()
+        if progress_callback:
+            progress_callback({"event": "search-source-status", "source": source, "status": "searching"})
         _search_request_scope.deadline = search_deadline
         music_client = client.music_clients[source]
         original_get, original_post = music_client.get, music_client.post
+        original_logger = music_client.logger_handle
+        search_log = SearchLog(original_logger)
+        music_client.logger_handle = search_log
 
         def with_timeout(method):
             def request(*args, **kwargs):
@@ -211,14 +235,22 @@ def search_sources(client, keyword, progress_callback, music_dir, search_started
                 main_progress_id=progress_id,
                 main_progress_lock=progress_lock,
             )
-            return source, songs
+            status = "complete"
+            if not songs:
+                if search_log.timeout or time.monotonic() >= search_deadline:
+                    status = "timeout"
+                elif search_log.errors:
+                    status = "failed"
+            return songs, status, time.monotonic() - started
         except Exception as error:
             client.logger_handle.error(
                 f"MusicClient.{source}.search >>> {keyword} (Error: {error})"
             )
-            return source, []
+            status = "timeout" if search_log.timeout or isinstance(error, (requests.Timeout, TimeoutError)) or time.monotonic() >= search_deadline else "failed"
+            return [], status, time.monotonic() - started
         finally:
             music_client.get, music_client.post = original_get, original_post
+            music_client.logger_handle = original_logger
             del _search_request_scope.deadline
 
     with Progress(disable=True) as progress:
@@ -230,13 +262,13 @@ def search_sources(client, keyword, progress_callback, music_dir, search_started
                 completed, pending = wait(pending, timeout=0.75, return_when=FIRST_COMPLETED)
                 for future in completed:
                     source = futures[future]
-                    _, songs = future.result()
+                    songs, status, duration = future.result()
                     source_songs = flatten(songs)
                     for song in source_songs:
                         song.work_dir = music_dir
                     source_items = [serialize_song(song) for song in source_songs]
                     items.extend(source_items)
-                    timed_out = time.monotonic() >= search_deadline
+                    timed_out = status == "timeout"
                     if timed_out:
                         timed_out_sources.add(source)
                     if progress_callback:
@@ -245,6 +277,8 @@ def search_sources(client, keyword, progress_callback, music_dir, search_started
                             "source": source,
                             "count": len(source_items),
                             "timedOut": timed_out,
+                            "status": status,
+                            "durationSeconds": round(duration, 2),
                             "items": source_items,
                         })
 

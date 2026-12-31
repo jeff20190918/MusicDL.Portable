@@ -358,5 +358,16 @@
   "目前已是最新版本（{0}）。": "Ya tienes la última versión ({0}).",
   "檢查 APP 更新": "Buscar actualizaciones",
   "開啟版本下載頁": "Abrir página de versión",
-  "無法開啟版本下載頁。": "No se pudo abrir la página de versión."
+  "無法開啟版本下載頁。": "No se pudo abrir la página de versión.",
+  "搜尋進度 {0}/{1}・找到 {2} 首・已用 {3}": "Progreso {0}/{1} · {2} canciones encontradas · Tiempo {3}",
+  "結果數": "Resultados",
+  "已用時間": "Tiempo",
+  "等待搜尋": "En espera",
+  "搜尋中": "Buscando",
+  "逾時": "Tiempo agotado",
+  "搜尋完成": "Búsqueda completada",
+  "未回報": "Sin informe",
+  "收合明細": "Ocultar detalles",
+  "展開明細": "Mostrar detalles",
+  "逾時 {0} 個・失敗 {1} 個": "{0} agotaron el tiempo · {1} fallaron"
 }

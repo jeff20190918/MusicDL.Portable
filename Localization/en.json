@@ -360,5 +360,16 @@
   "目前已是最新版本（{0}）。": "You are using the latest version ({0}).",
   "檢查 APP 更新": "Check for app updates",
   "開啟版本下載頁": "Open release page",
-  "無法開啟版本下載頁。": "Unable to open the release page."
+  "無法開啟版本下載頁。": "Unable to open the release page.",
+  "搜尋進度 {0}/{1}・找到 {2} 首・已用 {3}": "Search progress {0}/{1} · {2} songs found · Elapsed {3}",
+  "結果數": "Results",
+  "已用時間": "Elapsed",
+  "等待搜尋": "Waiting",
+  "搜尋中": "Searching",
+  "逾時": "Timed out",
+  "搜尋完成": "Search complete",
+  "未回報": "No report",
+  "收合明細": "Hide details",
+  "展開明細": "Show details",
+  "逾時 {0} 個・失敗 {1} 個": "{0} timed out · {1} failed"
 }
